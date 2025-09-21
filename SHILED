@@ -1,0 +1,130 @@
+#include <Servo.h>
+#include <Adafruit_MCP3008.h>
+
+// === Pin Definitions ===
+const int MOTOR_PWM_L = 5;
+const int MOTOR_PWM_R = 6;
+const int MOTOR_DIR1_L = 2;
+const int MOTOR_DIR2_L = 3;
+const int MOTOR_DIR1_R = 4;
+const int MOTOR_DIR2_R = 7;
+const int BUTTON_PIN = A6;
+
+// === Globals ===
+int ch[8];
+int button = 0;
+int SpeedL = 0;
+int SpeedR = 0;
+
+Adafruit_MCP3008 adc;
+
+Servo sv1;
+Servo sv2;
+Servo sv3;
+Servo sv4;
+Servo sv5;
+
+// === Setup function ===
+void DBS_begin() {
+
+  // Motor control pins
+  pinMode(MOTOR_PWM_L, OUTPUT);
+  pinMode(MOTOR_PWM_R, OUTPUT);
+  pinMode(MOTOR_DIR1_L, OUTPUT);
+  pinMode(MOTOR_DIR2_L, OUTPUT);
+  pinMode(MOTOR_DIR1_R, OUTPUT);
+  pinMode(MOTOR_DIR2_R, OUTPUT);
+
+  // Button input
+  pinMode(BUTTON_PIN, INPUT);
+
+  // ADC (MCP3008) init -> (CLK, MOSI, MISO, CS)
+  adc.begin(13, 11, 12, 10);
+
+  // Servo init
+  sv1.attach(A0);
+  sv2.attach(A1);
+  sv3.attach(A2);
+  sv4.attach(A3);
+  sv5.attach(A7);
+
+  // Debug (optional)
+  // Serial.begin(9600);
+}
+
+// === Read function ===
+void Read() {
+  for (int CH = 0; CH < 8; CH++) {
+    ch[CH] = adc.readADC(CH);
+  }
+
+  button = analogRead(BUTTON_PIN);
+  button = (button == 1023) ? 1 : 0;
+}
+
+// === Motor control ===
+void motor(int L, int R) {
+
+  // Scale left motor
+  if (L > 0) {
+    SpeedL = map(L, 0, 100, 0, 255);     // Forward
+  } else if (L < 0) {
+    SpeedL = map(L, -100, 0, 255, 0);    // Reverse
+  } else {
+    SpeedL = 0;
+  }
+
+  // Scale right motor
+  if (R > 0) {
+    SpeedR = map(R, 0, 100, 0, 255);
+  } else if (R < 0) {
+    SpeedR = map(R, -100, 0, 255, 0);
+  } else {
+    SpeedR = 0;
+  }
+
+  // Apply PWM
+  analogWrite(MOTOR_PWM_L, SpeedL);
+  analogWrite(MOTOR_PWM_R, SpeedR);
+
+  // Direction left
+  if (L > 0) {
+    digitalWrite(MOTOR_DIR1_L, LOW);
+    digitalWrite(MOTOR_DIR2_L, HIGH);
+  } else if (L < 0) {
+    digitalWrite(MOTOR_DIR1_L, HIGH);
+    digitalWrite(MOTOR_DIR2_L, LOW);
+  } else {
+    digitalWrite(MOTOR_DIR1_L, LOW);
+    digitalWrite(MOTOR_DIR2_L, LOW);
+  }
+
+  // Direction right
+  if (R > 0) {
+    digitalWrite(MOTOR_DIR1_R, LOW);
+    digitalWrite(MOTOR_DIR2_R, HIGH);
+  } else if (R < 0) {
+    digitalWrite(MOTOR_DIR1_R, HIGH);
+    digitalWrite(MOTOR_DIR2_R, LOW);
+  } else {
+    digitalWrite(MOTOR_DIR1_R, LOW);
+    digitalWrite(MOTOR_DIR2_R, LOW);
+  }
+}
+
+// === Motor stop ===
+void motor_stop() {
+  analogWrite(MOTOR_PWM_L, 0);
+  analogWrite(MOTOR_PWM_R, 0);
+  digitalWrite(MOTOR_DIR1_L, LOW);
+  digitalWrite(MOTOR_DIR2_L, LOW);
+  digitalWrite(MOTOR_DIR1_R, LOW);
+  digitalWrite(MOTOR_DIR2_R, LOW);
+}
+
+// === Servo controls ===
+void servo1(int value) { sv1.write(value); }
+void servo2(int value) { sv2.write(value); }
+void servo3(int value) { sv3.write(value); }
+void servo4(int value) { sv4.write(value); }
+void servo5(int value) { sv5.write(value); }
